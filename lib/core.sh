@@ -27,7 +27,8 @@ FEEDYOURSPIDER_TOOLS=(
 readonly FEEDYOURSPIDER_TOOLS
 
 # Output base directory for per-tool result folders.
-FEEDYOURSPIDER_OUTPUT_ROOT="${FEEDYOURSPIDER_OUTPUT_ROOT:-${HOME}}"
+# In a RedZone box HOME is a throwaway tmpfs: REDZONE_DATA is the kept folder.
+FEEDYOURSPIDER_OUTPUT_ROOT="${FEEDYOURSPIDER_OUTPUT_ROOT:-${REDZONE_DATA:-${HOME}}}"
 
 # TTY-aware color setup. When stdout is not a terminal (pipe, redirect,
 # CI log), or when NO_COLOR is set (https://no-color.org), color sequences

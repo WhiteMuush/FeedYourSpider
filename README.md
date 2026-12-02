@@ -22,7 +22,7 @@ cd FeedYourSpider && chmod +x feedyourspider.sh
 Pick a numbered item. If the tool is not on `PATH`, FeedYourSpider offers to
 install it, on apt, dnf, yum, pacman, zypper, apk or Homebrew, so it works
 natively across Linux and macOS. Output lands in `$HOME/feedyourspider_<tool>/`
-(override the root with `FEEDYOURSPIDER_OUTPUT_ROOT`). `Ctrl+C` stops a live
+(override the root with `FEEDYOURSPIDER_OUTPUT_ROOT`; in a [RedZone](#redzone) box, the kept data folder). `Ctrl+C` stops a live
 capture.
 
 ## Tools
@@ -78,3 +78,19 @@ GPL-3.0-or-later. See [LICENSE](LICENSE).
 
 Provided as-is. The author is not responsible for misuse. Use responsibly and
 legally.
+
+## RedZone
+
+[RedZone](https://github.com/WhiteMuush/RedZone) runs the WhiteMuush toolkits in a fresh, hardened Debian box, on any Linux distro. It is optional and installed separately: FeedYourSpider never installs it and never asks for it.
+
+- **Without RedZone**, `./feedyourspider.sh` runs directly on your machine, as described above.
+- **With RedZone**, FeedYourSpider runs isolated in a disposable container: non-root user, read-only system, no extra rights unless [`box.conf`](box.conf) declares them. Outputs stay on your machine in `~/.local/share/redzone/feedyourspider/`.
+
+[`box.conf`](box.conf) declares what the box needs (packages, tools, rights). Once [RedZone is installed](https://github.com/WhiteMuush/RedZone#quick-start-local-build):
+
+```bash
+cd /path/to/FeedYourSpider && redzone run .   # the first run registers the toolkit
+redzone feedyourspider                          # afterwards, from any folder
+```
+
+The box ships nmap, masscan, arp-scan, hping3, tcpdump, tshark, dnsenum, whatweb and netcat. nikto is not in the box yet: RedZone adds it with Kali repository support. Raw-packet tools (arp-scan, hping3, masscan, captures) need a raw socket on the real network: they work with docker, but rootless podman denies them on the host network, so run those natively. Results go to `~/.local/share/redzone/feedyourspider/feedyourspider_<tool>/`.
