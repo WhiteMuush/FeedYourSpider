@@ -1,83 +1,78 @@
 #!/usr/bin/env bash
-# feedyourspider.sh — Interactive launcher for common network tools.
-# Thin orchestrator: loads lib/ and dispatches menu choices to modules.
+# FeedYourSpider - network reconnaissance launcher.
+# No argument opens the interactive menu; otherwise one tool command runs.
 
-set -uo pipefail
+set -euo pipefail
 
-# Require Bash 4+. Features used throughout (mapfile, |&, associative
-# arrays) are unavailable in the Bash 3.2 that ships with stock macOS.
-if [[ -z "${BASH_VERSINFO:-}" ]] || (( BASH_VERSINFO[0] < 4 )); then
-    printf 'feedyourspider: Bash 4 or newer is required (found %s).\n' \
-        "${BASH_VERSION:-unknown}" >&2
-    printf 'On macOS: brew install bash, then run with the newer bash.\n' >&2
-    exit 1
-fi
+SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+readonly SCRIPT_DIR
 
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-LIB_DIR="${SCRIPT_DIR}/lib"
-MOD_DIR="${LIB_DIR}/modules"
+# shellcheck source=lib/base.sh
+source "${SCRIPT_DIR}/lib/base.sh"
+# shellcheck source=lib/cmd/common.sh
+source "${SCRIPT_DIR}/lib/cmd/common.sh"
+# shellcheck source=lib/cmd/scan.sh
+source "${SCRIPT_DIR}/lib/cmd/scan.sh"
+# shellcheck source=lib/cmd/capture.sh
+source "${SCRIPT_DIR}/lib/cmd/capture.sh"
+# shellcheck source=lib/cmd/web.sh
+source "${SCRIPT_DIR}/lib/cmd/web.sh"
+# shellcheck source=lib/menu.sh
+source "${SCRIPT_DIR}/lib/menu.sh"
 
-# shellcheck source=lib/core.sh
-source "${LIB_DIR}/core.sh"
-# shellcheck source=lib/installer.sh
-source "${LIB_DIR}/installer.sh"
-# shellcheck source=lib/ui.sh
-source "${LIB_DIR}/ui.sh"
+usage() {
+    local entry
+    cat <<'USAGE'
+FeedYourSpider - network reconnaissance
 
-# shellcheck source=lib/modules/nmap.sh
-source "${MOD_DIR}/nmap.sh"
-# shellcheck source=lib/modules/netcat.sh
-source "${MOD_DIR}/netcat.sh"
-# shellcheck source=lib/modules/tcpdump.sh
-source "${MOD_DIR}/tcpdump.sh"
-# shellcheck source=lib/modules/tshark.sh
-source "${MOD_DIR}/tshark.sh"
-# shellcheck source=lib/modules/hping3.sh
-source "${MOD_DIR}/hping3.sh"
-# shellcheck source=lib/modules/arpscan.sh
-source "${MOD_DIR}/arpscan.sh"
-# shellcheck source=lib/modules/masscan.sh
-source "${MOD_DIR}/masscan.sh"
-# shellcheck source=lib/modules/nikto.sh
-source "${MOD_DIR}/nikto.sh"
-# shellcheck source=lib/modules/dnsenum.sh
-source "${MOD_DIR}/dnsenum.sh"
-# shellcheck source=lib/modules/whatweb.sh
-source "${MOD_DIR}/whatweb.sh"
+  feedyourspider                          open the interactive menu
+  feedyourspider <tool> <mode> [options]  run one tool
+  feedyourspider <tool>                   list the tool's modes
 
-dispatch_choice() {
-    local choice="$1"
-    if [[ "$choice" == "0" ]]; then
-        log_step "Exiting..."
-        exit 0
-    fi
-    if [[ "$choice" =~ ^[0-9]+$ ]] && (( choice >= 1 && choice <= ${#FEEDYOURSPIDER_TOOLS[@]} )); then
-        local entry="${FEEDYOURSPIDER_TOOLS[choice-1]}"
-        "${entry#*:}"
-        return
-    fi
-    log_error "Invalid choice. Please try again."
-}
-
-main_loop() {
-    # Keep Ctrl+C scoped to the running tool: interrupting a scan returns to
-    # the menu instead of killing the launcher.
-    trap 'printf "\n"' INT
-
-    display_title_middle_screen
-    sleep 2
-
-    local choice
-    while true; do
-        clear
-        display_banner_with_menu
-        echo -ne "    ${BOLD}${BRIGHT_RED}FEED YOUR SPIDER: ${RESET}"
-        read -r choice
-        dispatch_choice "$choice"
-        if [[ "$choice" != "0" ]]; then
-            press_enter_to_continue
-        fi
+Tools:
+USAGE
+    for entry in "${FYS_TOOLS[@]}"; do
+        printf '  %-9s %s\n' "${entry%%|*}" "${entry#*|}"
     done
+    cat <<'USAGE'
+
+Options: --target --port --ports --iface --url --domain --proto --file --name --filter
+Mode custom: feedyourspider nmap custom -- -sU -p 53 10.0.0.1
+Results: $FEEDYOURSPIDER_OUTPUT_ROOT, else $REDZONE_DATA, else $HOME.
+Authorized targets only.
+USAGE
 }
 
-main_loop
+# tool_modes <tool>: the modes and what they do.
+tool_modes() {
+    local line
+    printf 'Modes of %s:\n' "$1"
+    while IFS= read -r line; do
+        printf '  %-11s %s\n' "${line%%|*}" "${line#*|}"
+    done < <("modes_$1")
+}
+
+known_tool() {
+    local entry
+    for entry in "${FYS_TOOLS[@]}"; do
+        [[ "${entry%%|*}" == "$1" ]] && return 0
+    done
+    return 1
+}
+
+main() {
+    local tool="${1:-}"
+    case "${tool}" in
+        "")             menu_loop; return ;;
+        -h|--help|help) usage; return ;;
+        -V|--version)   printf 'feedyourspider %s\n' "${FEEDYOURSPIDER_VERSION}"; return ;;
+    esac
+    known_tool "${tool}" || { usage >&2; usage_err "unknown tool: ${tool}"; }
+    shift
+    case "${1:-}" in
+        ""|-h|--help) tool_modes "${tool}" >&2; [[ -n "${1:-}" ]] && exit 0; exit 2 ;;
+    esac
+    "cmd_${tool}" "$@"
+}
+
+main "$@"

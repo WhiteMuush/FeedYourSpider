@@ -13,8 +13,8 @@ body:
     id: version
     attributes:
       label: FeedYourSpider version
-      description: Output of `grep FEEDYOURSPIDER_VERSION lib/core.sh` or the commit SHA.
-      placeholder: "1.1.0 / abc123"
+      description: Output of `./feedyourspider.sh --version` or the commit SHA.
+      placeholder: "2.0.0 / abc123"
     validations:
       required: true
 
@@ -38,22 +38,23 @@ body:
   - type: dropdown
     id: module
     attributes:
-      label: Affected module
+      label: Affected part
       options:
         - feedyourspider.sh (entry point)
-        - lib/core.sh
-        - lib/installer.sh
-        - lib/ui.sh
-        - module: nmap
-        - module: netcat
-        - module: tcpdump
-        - module: tshark
-        - module: hping3
-        - module: arp-scan
-        - module: masscan
-        - module: nikto
-        - module: dnsenum
-        - module: whatweb
+        - install.sh
+        - lib/base.sh
+        - lib/cmd/common.sh
+        - lib/menu.sh
+        - tool: nmap
+        - tool: netcat
+        - tool: tcpdump
+        - tool: tshark
+        - tool: hping3
+        - tool: arp-scan
+        - tool: masscan
+        - tool: nikto
+        - tool: dnsenum
+        - tool: whatweb
         - other
     validations:
       required: true

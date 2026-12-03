@@ -15,7 +15,7 @@ chmod +x feedyourspider.sh
 ```
 
 No build step. The script sources every file under `lib/` and dispatches
-menu choices to the corresponding module.
+menu choices to the matching command.
 
 ## Repository layout
 
@@ -23,71 +23,38 @@ See [ARCHITECTURE.md](ARCHITECTURE.md) for the full layout and
 boot sequence. In short:
 
 ```
-feedyourspider.sh       Thin entry point. Sources lib/ and runs the menu loop.
-lib/core.sh             Colors (TTY-aware), constants, output-dir helpers.
-lib/installer.sh        Logging, prompts, ensure_command, install_package.
-lib/ui.sh               ASCII banner, title screen, side-by-side renderer.
-lib/modules/<tool>.sh   One file per tool. Exposes <tool>_run().
+feedyourspider.sh   Entry point: menu, or one command.
+lib/base.sh         Logging, validation, output paths, privileges.
+lib/cmd/*.sh        One cmd_<tool> per tool, grouped by area.
+lib/menu.sh         Menus; entries only call cmd_<tool>.
+install.sh          Native install from box.conf.
 ```
 
 ## Conventions
 
-- Shebang: `#!/usr/bin/env bash`.
-- Strict-ish mode: `set -uo pipefail` at the entry point only. Modules
-  must not enable `set -e`, the interactive menu loop relies on
-  non-zero exits to gracefully return to the prompt.
+- Shebang `#!/usr/bin/env bash`; `set -euo pipefail` in the entry point.
+  A command that may fail is checked: `tool ... || rc=$?`, then `report`.
 - Quote every variable: `"${var}"`, `"${arr[@]}"`.
-- Functions are `snake_case` and prefixed by the module (e.g.
-  `nmap_run`, `_netcat_listen`). Leading `_` marks a helper that is
-  only used inside its own module.
-- Globals "private" to the project use the `FEEDYOURSPIDER_*` prefix.
-- Use the logging helpers (`log_step`, `log_info`, `log_warn`,
-  `log_error`, `log_success`) instead of raw `echo -e` with color
-  variables.
-- Use `prompt_value`, `prompt_choice`, `prompt_yesno` for user input.
-- Use `ensure_command` to install missing tools rather than copying
-  package-manager boilerplate.
-- All code, comments, log messages, and prompts are in **English**.
-  Non-English strings will be rejected at review.
-- No emojis in code or docs unless they are already part of an upstream
-  banner being preserved verbatim.
+- Functions: `cmd_<tool>`, `modes_<tool>`, `valid_<kind>`.
+- Logs go to stderr through `log_step`, `log_info`, `log_warn`, `log_error`,
+  `log_success`. Prompts use `ask` and `require`.
+- No install at run time: tools come from `box.conf`.
+- All code, comments, log messages and prompts are in **English**.
+- Comments only for a non-obvious why.
 
 ## Adding a new tool
 
-The recipe is documented step by step in
-[ADDING_A_TOOL.md](ADDING_A_TOOL.md). The short version:
-
-1. Create `lib/modules/<tool>.sh` exposing `<tool>_run()`.
-2. Source it in `feedyourspider.sh`.
-3. Add a `case` arm in `dispatch_choice`.
-4. Add a menu line in `lib/ui.sh` (`generate_menu`).
+See [ADDING_A_TOOL.md](ADDING_A_TOOL.md).
 
 ## Before opening a PR
 
-Run locally:
-
 ```bash
-# Syntax check
-for f in lib/core.sh lib/installer.sh lib/ui.sh lib/modules/*.sh feedyourspider.sh; do
-  bash -n "$f" || exit 1
-done
-
-# Smoke test: every expected function must be defined after sourcing
-bash -c '
-  source lib/core.sh
-  source lib/installer.sh
-  source lib/ui.sh
-  for m in lib/modules/*.sh; do source "$m"; done
-  declare -F <your_new_function>
-'
-
-# Optional but recommended
-shellcheck --severity=warning -e SC1091 -e SC2034 \
-  feedyourspider.sh lib/core.sh lib/installer.sh lib/ui.sh lib/modules/*.sh
+bats tests/        # or: podman run --rm -v "$PWD:/code:Z" -w /code bats/bats:1.14.0 tests/
+shellcheck -x --severity=warning -e SC1091 feedyourspider.sh install.sh lib/*.sh lib/cmd/*.sh
 ```
 
-The CI runs the same three checks. PRs whose CI is red will not be
-merged until the issues are addressed.
+The CI runs shellcheck, `bash -n`, a smoke test and the bats suite. PRs whose
+CI is red will not be merged until the issues are addressed.
 
 ## Commit messages
 
@@ -97,7 +64,7 @@ convention used in the existing history:
 ```
 feat: add gobuster module
 fix(netcat): handle BSD nc -p variant
-refactor(installer): collapse pm dispatch
+refactor(cmd): share the report helper
 docs(adding_a_tool): clarify menu wiring
 ci: bump shellcheck action
 ```

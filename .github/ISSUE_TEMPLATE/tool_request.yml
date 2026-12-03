@@ -6,8 +6,8 @@ body:
   - type: markdown
     attributes:
       value: |
-        Each tool is one module under `lib/modules/`. See `docs/ADDING_A_TOOL.md`
-        for the contribution recipe — most tools fit in a 30-line module.
+        Each tool is one `cmd_<tool>` function in `lib/cmd/` plus a line in
+        `box.conf`. See `docs/ADDING_A_TOOL.md` for the recipe.
 
   - type: input
     id: tool
