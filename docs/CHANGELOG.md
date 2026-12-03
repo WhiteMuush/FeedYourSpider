@@ -4,6 +4,30 @@ All notable changes to this project are documented here. The format is based
 on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this project
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.0.0]
+
+### Changed
+- Every menu entry is also a command: `feedyourspider <tool> <mode> [options]`.
+  The menu only calls these commands.
+- Code reorganized: `lib/base.sh`, `lib/cmd/{common,scan,capture,web}.sh`,
+  `lib/menu.sh`. `lib/core.sh`, `lib/installer.sh`, `lib/ui.sh` and
+  `lib/modules/` are gone.
+- Raw-packet tools go through one privilege rule: root or NET_RAW runs
+  directly (RedZone box), else `sudo`, else a clear error.
+- A tool failure is reported with its exit code and passed to the caller.
+
+### Added
+- `install.sh`: native install from `box.conf` (apt), nikto 2.5.0 pinned by SHA-256.
+- Validation of URLs, interfaces, protocols, file names and capture filters.
+- nmap falls back to a TCP connect scan when raw sockets are not available.
+
+### Removed
+- Installing tools at run time through seven package managers.
+
+### Fixed
+- `feedyourspider.sh` is executable in git.
+- nikto is installed in the RedZone box (it is not in Debian main).
+
 ## [1.2.0]
 
 ### Added

@@ -11,7 +11,7 @@ wrapper itself**, for example:
 - Path traversal in output-file handling.
 - Privilege escalation paths introduced by the launcher (e.g.
   `sudo` invocations on untrusted input).
-- Tampered automatic-installation flows.
+- A tampered install: `install.sh` downloads (nikto) are pinned by SHA-256.
 
 Vulnerabilities in the **wrapped tools themselves** are out of scope,
 please report those directly to their upstream maintainers.
