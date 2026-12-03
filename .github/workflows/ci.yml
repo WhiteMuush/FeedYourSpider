@@ -62,7 +62,8 @@ jobs:
           for fn in priv need parse_opts require report custom menu_loop menu_tool; do
             declare -F "$fn" >/dev/null || { echo "Missing function: $fn"; missing=1; }
           done
-          ./feedyourspider.sh --help | grep -q 'open the interactive menu' || { echo '--help broken'; missing=1; }
+          help="$(./feedyourspider.sh --help)"
+          [[ "$help" == *'open the interactive menu'* ]] || { echo '--help broken'; missing=1; }
           exit "$missing"
 
   bats:

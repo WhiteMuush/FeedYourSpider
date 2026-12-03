@@ -88,7 +88,7 @@ install_tree() {
     curl -fsSLo "${tmp}/${name}.tgz" "${url}" || die "download failed: ${url}"
     printf '%s  %s\n' "${sha}" "${tmp}/${name}.tgz" | sha256sum -c --quiet - \
         || die "checksum mismatch for ${name}: refusing to install"
-    rm -rf -- "/opt/${name}"
+    rm -rf -- "/opt/${name:?}"
     mkdir -p -- "/opt/${name}"
     tar -xzf "${tmp}/${name}.tgz" -C "/opt/${name}" --strip-components=1 || die "cannot unpack ${name}"
     ln -sf -- "/opt/${name}/${program}" "/usr/local/bin/${name}"
